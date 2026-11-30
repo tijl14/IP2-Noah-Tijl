@@ -1172,14 +1172,13 @@ ani = FuncAnimation(fig, update, frames=100, init_func=init, blit=True, interval
 HTML(ani.to_jshtml())
 
 
-# writer = FFMpegWriter(
+#writer = FFMpegWriter(
 #     fps=30,
 #     metadata=dict(artist='Jij'),
-#     bitrate=5000
-# )
+#     bitrate=5000)
 
 # ani.save("deeltjes_hd.mp4", writer=writer, dpi=200)
-#ani.save("deeltjes.gif", writer="pillow", fps=20)
+#ani.save("deeltjes_met_zwaartekracht.gif", writer="pillow", fps=20)
 ```
 
 ```python
