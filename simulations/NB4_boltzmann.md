@@ -160,12 +160,12 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 ```
 
 ```python tags=["NB4_uniform_particles"]
-# jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):       
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[0, V_0], r=pos, R=RADIUS))
 ```
 
 
@@ -175,12 +175,39 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+particles = []
+create_uniform_particles (particles)
 
-#def calculate_num_steps():
-#    return ...
 
-### YOUR CODE HERE ###
+def calculate_num_steps():   
+    '''Aantal stappen nodig om in principe 2x lengte v volume af te leggen.'''        
+    return 2*BOX_SIZE_0/(V_0*DT)       #Standaardinstelling: v = 1.0 m/s en boxlengte = 10
+
+E_Kx_array = np.zeros (int (calculate_num_steps ()))
+E_Ky_array = np.zeros (int (calculate_num_steps ()))
+Times = int (calculate_num_steps ())  #Let op! Rond naar beneden af (altijd) dus misschien (kleine kans) kom je net te weinig uit.
+Times_Array = np.linspace (1, Times, Times)
+
+for i in range (Times):
+    take_time_step (particles)
+    E_Kin_x = 0.0
+    E_Kin_y = 0.0
+    for p in particles:
+        E_Kin_x += 0.5*p.m*(p.v[0])**2
+        E_Kin_y += 0.5*p.m*(p.v[1])**2
+    E_Kx_array[i] = E_Kin_x
+    E_Ky_array[i] = E_Kin_y
+#print (E_Kx_array, E_Ky_array)
+
+plt.figure()
+plt.plot(Times_Array, E_Kx_array, 'r-', label = 'Kin Energy in x')
+plt.plot(Times_Array, E_Ky_array, 'b-', label = 'Kin Energy in y')
+plt.ylabel ('Kinetic Energy ($E$)')
+plt.xlabel ('Time ($0.1s$)')
+plt.legend ()
+plt.show()
+
+print ('We zien inderdaad dat dit voldoet aan het equipartitiebeginsel, want het heeft een constant gemiddelde rond 10 J.')
 ```
 
 <!-- #region tags=[] -->
@@ -197,6 +224,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
+num_steps = 100
 
 create_uniform_particles(particles)
 for i in range(num_steps):
@@ -348,16 +376,20 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
+#maxwell functie voor de curvefit later.
+def maxwell2d(v, a):
+    return a * v * np.exp((-a * v**2) / 2)
 
+#k_B aanmaken
+k_B = 1.380649e-23
+m= 1.0
+
+#waardes voor de snelheid berekenen
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
 
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
-
+#berekening voor speeds (gekopiëerd)
 create_uniform_particles(particles)
 
 for i in range(5000):
@@ -369,15 +401,37 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+#De centrale snelheidswaardes van de bins vinden
+centrum_bins = [] #centrum_bins is dus de centrale snelheidswaarde van de bins
+for b in range (len(bins)-1):
+    centrum_bins.append (float(bins [b] + bins[b+1])/2)
+
+#Plotten vd datapunten
+plt.figure()
+plt.xlabel('Speed')
+plt.ylabel('Count')
+plt.plot (centrum_bins, norm_counts, 'b.', label = 'datapunten')
+
+##curvefitten -----------------------------------------
+val, cov = curve_fit (maxwell2d, centrum_bins, norm_counts)
+a_fit = val[0]
+v_plot = np.linspace(0, 3*V_0, 200)
+#-------------------------------------------------------
+plt.plot (v_plot, maxwell2d(v_plot, a_fit), 'r--')
+
+plt.show ()
+
+T_fit = m / (a_fit * k_B)
+print ('De bijbehorende temperatuur is: ', f"{T_fit:.3g}")
+print ('Dit is natuurlijk niet realistisch, maar dat komt omdat moleculen in het echt geen snelheid van 1 m/s & een massa van 1 kg hebben;',
+       'Dit is maar een simulatie.')
+print ('Dit is wel volgens verwachting, aangezien de temperatuur groot hoort te zijn bij een veel groter hoort te zijn bij een 10e26 x grotere waarde van de massa.')
 ```
 
 ```{exercise}
 :label: ex-boltzmann-4
 Controleer of de temperatuur van de verdeling klopt met je verwachting en overeenkomt met de constanten die je bovenaan hebt gekozen. Daarna kun je de opdracht pushen naar GitHub en een merge doen. Ga je voor excellent? Doe dan eerst onderstaande opdracht.
 ```
-
 
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
@@ -389,6 +443,126 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Bedenk zelf een interessante uitbreiding.
 ```
 
-```python tags=["NB4_excellent"]
+```python
+# aanpassing van de particles create formule
+def create_uniform_particles(particles):
+    """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
+    particles.clear()
+    for i in range(int(N/2)):       
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[0, V_0], r=pos, R=RADIUS))
+    for i in range(int(N/2)):       
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=4.0, v=[0, V_0], r=pos, R=RADIUS)) # massa 4x zo groot gemaakt
+
+#waardes voor de snelheid berekenen
+particles = []
+num_bins = 10 #nu aangepast: num_bins per kleur
+tot_counts_l = np.zeros(num_bins, dtype=float)
+tot_counts_h = np.zeros(num_bins, dtype=float)
+V_0 = 1.0 #eerste v, later ga ik die verdubbelen om te kijken of T ook kwadratisch meeverdubbelt
+
+#berekening voor speeds (gekopiëerd)
+create_uniform_particles(particles)
+particles_light, particles_heavy = particles [:20], particles [20:]  #de particles onderverdelen in 2 arrays
+particles2 = particles #2e set voor 2e ronde opslaan
+
+for i in range(5000):
+    take_time_step(particles)
+    if i % 250 == 0:
+        speeds_light = [np.linalg.norm(p.v) for p in particles_light]
+        speeds_heavy = [np.linalg.norm(p.v) for p in particles_heavy]
+        partial_counts_l, bins_l = np.histogram(speeds_light, bins=num_bins, density='True', range=[0,5*V_0])
+        partial_counts_h, bins_h = np.histogram(speeds_heavy, bins=num_bins, density='True', range=[0,5*V_0])
+        tot_counts_l += partial_counts_l
+        tot_counts_h += partial_counts_h
+
+norm_counts_l = tot_counts_l / num_bins
+norm_counts_h = tot_counts_h / num_bins
+
+
+#De centrale snelheidswaardes van de bins vinden
+centrum_bins = [] #centrum_bins is dus de centrale snelheidswaarde van de bins
+for b in range (len(bins_l)-1):
+    centrum_bins.append (float(bins_l [b] + bins_l[b+1])/2)
+
+##curvefitten -----------------------------------------
+val, cov = curve_fit (maxwell2d, centrum_bins, norm_counts_l)
+a_fit = val[0]
+v_plot = np.linspace(0, 5*V_0, 200)
+T_light = m / (a_fit * k_B)
+
+#Plotten vd histogrammen v light en heavy
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))   # twee subplots naast elkaar
+
+ax1.set_title('particles met $V_{0} \\ = \\ 1.0$')
+ax1.set_xlabel('Speed in $ms^{-1}$')
+ax1.set_ylabel('Count')
+ax1.stairs(norm_counts_l, bins_l, fill=True, color = 'blue', label = 'light particles') #licht onder, omdat dat er vaak beter uitziet dan de zwaar onder
+ax1.stairs(norm_counts_h, bins_h, fill=True, color = 'red', label = 'heavy particles')
+ax1.stairs(norm_counts_l, bins_l, fill=False, color = 'blue') #fill = False zodat je ziet hoe de blauwe lijn verder nog loopt
+ax1.plot (v_plot, maxwell2d(v_plot, a_fit), 'g--', ms = 0.5, label = 'curve_fit')
+ax1.legend()
+
+# --------------------------------------------------------------------------------------------------------------------------------------
+# Tweede plot met 2x zo grote beginsnelheid om de temperatuur te analyseren.(Zelfde set van deeltjes)
+
+#2e set van deeltjes met dubbele snelheid aanmaken
+for p in particles2:
+    p.v *= 2
+particles_light, particles_heavy = particles2 [:20], particles2 [20:]  #de particles onderverdelen in 2 arrays
+
+
+#waardes voor de snelheid berekenen
+num_bins = 10 #nu aangepast: num_bins per kleur
+tot_counts_l = np.zeros(num_bins, dtype=float)
+tot_counts_h = np.zeros(num_bins, dtype=float)
+
+for i in range(5000):
+    take_time_step(particles2)
+    if i % 250 == 0:
+        speeds_light = [np.linalg.norm(p.v) for p in particles_light]
+        speeds_heavy = [np.linalg.norm(p.v) for p in particles_heavy]
+        partial_counts_l, bins_l = np.histogram(speeds_light, bins=num_bins, density='True', range=[0,5*V_0])
+        partial_counts_h, bins_h = np.histogram(speeds_heavy, bins=num_bins, density='True', range=[0,5*V_0])
+        tot_counts_l += partial_counts_l
+        tot_counts_h += partial_counts_h
+
+norm_counts_l = tot_counts_l / num_bins
+norm_counts_h = tot_counts_h / num_bins
+
+#De centrale snelheidswaardes van de bins vinden
+centrum_bins = [] #centrum_bins is dus de centrale snelheidswaarde van de bins
+for b in range (len(bins_h)-1):
+    centrum_bins.append (float(bins_h [b] + bins_h[b+1])/2)
+
+##curvefitten -----------------------------------------
+val, cov = curve_fit (maxwell2d, centrum_bins, norm_counts_h)
+a_fit = val[0]
+v_plot = np.linspace(0, 5*V_0, 200)
+T_heavy = m / (a_fit * k_B)
+
+#Plotten vd histogrammen v light en heavy
+ax2.set_title('particles met $V_{0} \\ = \\ 2.0$')
+ax2.set_xlabel('Speed in $ms^{-1}$')
+ax2.set_ylabel('Count')
+ax2.stairs(norm_counts_l, bins_l, fill=True, color = 'blue', label = 'light particles') #licht onder, omdat dat er vaak beter uitziet dan de zwaar onder
+ax2.stairs(norm_counts_h, bins_h, fill=True, color = 'red', label = 'heavy particles')
+ax2.stairs(norm_counts_l, bins_l, fill=False, color = 'blue') #fill = False zodat je ziet hoe de blauwe lijn verder nog loopt
+ax2.plot (v_plot, maxwell2d(v_plot, a_fit), 'g--', ms = 0.5, label = 'curve_fit')
+ax2.legend()
+
+plt.tight_layout()   # voorkomt overlap van labels tussen de subplots
+plt.show()
+
+print ('De gevonden waardes van T zijn:')
+print ('T_licht =', T_light)
+print ('T_heavy =', T_heavy)
+print ('Dus T is omhoog gegaan met een factor:', T_heavy/T_light)
+print ('Blijkbaar is die dus ongeveer hetzelfde gebleven, dus het verband dat ik dacht te vinden zie ik niet terug.') 
+print ('Waarschijnlijk komt het omdat ik een formule voor een uniform gewicht gebruik voor een dataset waarvoor dat niet geldt.')
+```
+
+```python
 
 ```
