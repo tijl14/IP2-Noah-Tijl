@@ -3,6 +3,8 @@
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+from IPython.display import HTML
 ```
 
 ```{warning}
@@ -275,6 +277,8 @@ def take_time_step(particles):
 Zoals aangegeven, kunnen we een animatie maken van de positie en snelheid als functie van de tijd, maar we kunnen ook het eindresultaat tonen en interpreteren:
 
 ```python
+aantal_botsingen = 0
+
 particles = []
 create_particles(particles)
 for i in range(100):
@@ -1019,9 +1023,6 @@ AW_array = [] #'afgelegde afstand array'
 for particle in range(N):
     AW_array.append (float(afgelegde_weg (particle))) 
 
-#afgelegde afstand zware deeltje specifiek
-print ('De afgelegde afstand van het zware deeltje is:', AW_array [-1])
-x_zwaar, y_zwaar = [AW_array [-1], AW_array [-1]], [0, max(aantallen)+10] #Arrays om een rechte lijn te maken, om aan te geven wat de afgelegde weg is van het zware deeltje.
 
 #plotten van het histogram
 plt.figure ()
@@ -1029,6 +1030,11 @@ plt.ylabel ('aantal deeltjes')
 plt.xlabel ('afgelegde afstand')
 
 aantallen, bin_randen, balken = plt.hist(AW_array, bins=25)
+
+#afgelegde afstand zware deeltje specifiek - even tussendoor
+print ('De afgelegde afstand van het zware deeltje is:', AW_array [-1])
+x_zwaar, y_zwaar = [AW_array [-1], AW_array [-1]], [0, max(aantallen)+10] #Arrays om een rechte lijn te maken, om aan te geven wat de afgelegde weg is van het zware deeltje.
+
 plt.plot (x_zwaar, y_zwaar, 'k--', label = 'afgelegde afstand van het zware deeltje')
 
 plt.xlim (0, max(AW_array)+1)    #De juiste randen instellen
